@@ -1,0 +1,11 @@
+{
+    "idf.currentSetup": "C:\\Users\\vladi\\esp\\v5.3.1\\esp-idf",
+    "idf.openOcdConfigs": [
+        "board/esp32s3-builtin.cfg"
+    ],
+    "idf.customExtraVars": {
+        "IDF_CCACHE_ENABLE": "1",
+        "IDF_TARGET": "esp32s3"
+    },
+    "idf.port": "COM6"
+}

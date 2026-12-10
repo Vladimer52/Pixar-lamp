@@ -1,0 +1,17 @@
+{
+    "configurations": [
+        {
+            "name": "ESP-IDF",
+            "compileCommands": [
+                "${workspaceFolder}/build/compile_commands.json"
+            ],
+            "cppStandard": "c++23",
+            "intelliSenseMode": "gcc-x86",
+            "includePath": [
+                "${default}",
+                "C:/Users/vladi/esp/v5.3.1/esp-idf/components/esp_driver_i2c/include"
+            ]
+        }
+    ],
+    "version": 4
+}
