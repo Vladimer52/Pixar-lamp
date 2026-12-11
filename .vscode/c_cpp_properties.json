@@ -9,7 +9,8 @@
             "intelliSenseMode": "gcc-x86",
             "includePath": [
                 "${default}",
-                "C:/Users/vladi/esp/v5.3.1/esp-idf/components/esp_driver_i2c/include"
+                "C:/Users/vladi/esp/v5.3.1/esp-idf/components/esp_driver_i2c/include",
+                "C:/Users/vladi/esp/v5.3.1/esp-idf/components/esp_driver_uart/include"
             ]
         }
     ],

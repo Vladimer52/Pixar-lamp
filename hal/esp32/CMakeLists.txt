@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
     "main.cpp"
+    "uart_hd.cpp"
 
     # Добавляй сюда .cpp из core по мере появления:
     # "../../core/protocol/sts_protocol.cpp"
