@@ -10,7 +10,7 @@ target_include_directories(pixar_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
 
-target_compile_features(pixar_core PUBLIC cxx_std_20)
+target_compile_features(pixar_core PUBLIC cxx_std_23)
 
 target_compile_options(pixar_core PRIVATE
     -fno-exceptions

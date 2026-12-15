@@ -16,14 +16,14 @@ namespace sts
         switch (state_)
         {
         case State::WaitHeader1:
-            if (byte == 0xFF)
+            if (byte == kHeaderByte)
             {
                 state_ = State::WaitHeader2;
             }
             return ParseStatus::InProgress;
 
         case State::WaitHeader2:
-            if (byte == 0xFF)
+            if (byte == kHeaderByte)
             {
                 state_ = State::WaitId;
             }
@@ -34,7 +34,7 @@ namespace sts
             return ParseStatus::InProgress;
 
         case State::WaitId:
-            if (byte == 0xFF)
+            if (byte == kHeaderByte)
             {
                 return ParseStatus::InProgress;
             }
@@ -43,13 +43,13 @@ namespace sts
             return ParseStatus::InProgress;
 
         case State::WaitLength:
-            if ((byte < 2) || (byte - 2) > packet_.params.size())
+            if ((byte < kMinPacketLength) || (byte - kMinPacketLength) > packet_.params.size())
             {
                 reset();
                 return ParseStatus::LengthError;
             }
             raw_length_ = byte;
-            packet_.param_count = static_cast<uint8_t>(byte - 2);
+            packet_.param_count = static_cast<uint8_t>(byte - kMinPacketLength);
             param_idx_ = 0;
             state_ = State::WaitError;
             return ParseStatus::InProgress;
@@ -72,5 +72,11 @@ namespace sts
             state_ = State::WaitHeader1;
             return (byte == expected) ? ParseStatus::Complete : ParseStatus::CheckSumError;
         }
+        return ParseStatus::CheckSumError;
+    }
+
+    const RxPacket &PacketParser::packet() const noexcept
+    {
+        return packet_;
     }
 }

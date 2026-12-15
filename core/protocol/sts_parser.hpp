@@ -17,7 +17,7 @@ namespace sts
     {
         uint8_t id = 0;
         uint8_t error = 0;
-        std::array<uint8_t, 32> params{};
+        std::array<uint8_t, kMaxPacketParams> params{};
         uint8_t param_count = 0;
 
         [[nodiscard]] std::span<const uint8_t> paramsSpan() const noexcept
