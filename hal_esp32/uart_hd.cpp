@@ -56,8 +56,10 @@ namespace hal
         }
 
         if (uart_wait_tx_done(cfg_.port, pdMS_TO_TICKS(10)) != ESP_OK)
+        {
             return UartError::Timeout;
-
+        }
+        uart_flush_input(cfg_.port);
         return UartError::Ok;
     }
     UartError UartHalfDuplex::read(std::span<uint8_t> rx_buffer, uint32_t timeout)
