@@ -2,19 +2,16 @@ idf_component_register(
     SRCS
     "main.cpp"
     "uart_hd.cpp"
-
-    # Добавляй сюда .cpp из core по мере появления:
-    # "../../core/protocol/sts_protocol.cpp"
-    # "../../core/driver/sts_bus.cpp"
     INCLUDE_DIRS
     "."
-    "../../core"
     "../../hal"
-    "../../StsServo"
     REQUIRES
     driver
     esp_timer
 )
+
+# Подключаем библиотеку core (пути к её заголовкам подтянутся сами)
+target_link_libraries(${COMPONENT_LIB} PRIVATE pixar_core)
 
 target_compile_options(${COMPONENT_LIB} PRIVATE
     -std=gnu++23
