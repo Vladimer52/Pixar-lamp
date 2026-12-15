@@ -1,0 +1,158 @@
+name: Universal C/C++ AI Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**.c'
+      - '**.cc'
+      - '**.cpp'
+      - '**.h'
+      - '**.hpp'
+      - '**/CMakeLists.txt'
+      - '**/Kconfig*'
+      - '**.cmake'
+      - '.ai-review-rules.md'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  code-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract PR diff
+        id: diff
+        run: |
+          git diff origin/${{ github.base_ref }}...HEAD \
+            --unified=5 \
+            -- '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' '*CMakeLists.txt' '*Kconfig*' '*.cmake' > pr.diff
+
+          MAX_BYTES=60000
+          ACTUAL_BYTES=$(wc -c < pr.diff)
+
+          if [ "$ACTUAL_BYTES" -gt "$MAX_BYTES" ]; then
+            head -c "$MAX_BYTES" pr.diff > pr_trimmed.diff
+            printf "\n\n... [DIFF TRUNCATED AT %s BYTES OF %s] ...\n" "$MAX_BYTES" "$ACTUAL_BYTES" >> pr_trimmed.diff
+          else
+            cp pr.diff pr_trimmed.diff
+          fi
+
+      - name: Run Gemini Code Review
+        if: steps.diff.outcome == 'success'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ ! -s pr_trimmed.diff ]; then
+            echo "Diff is empty, skipping review."
+            exit 0
+          fi
+
+          BASE_PROMPT=$(cat << 'EOF'
+          Ты Principal C/C++ & Embedded Systems Architect. Проведи предметное, прагматичное ревью git diff.
+          Без воды, похвалы и общих лекций.
+
+          Сначала определи характер изменений по заголовку PR, описанию и самим файлам:
+          - Если это initial commit / скелет проекта / заглушки (scaffold): НЕ требуй реализации будущей бизнес-логики и не ругайся на пустые заготовки/заголовки. Проверяй только ошибки сборки (несоответствие файлов в CMakeLists.txt, отсутствующие зависимости), структуру и корректность стартовой конфигурации.
+          - Если diff помечен как [DIFF TRUNCATED]: учитывай, что часть файлов могла не попасть в контекст, не заявляй категорично об отсутствии файла, если он мог остаться за пределами обрезки.
+
+          Проверяй строго то, что применимо к коду в diff:
+          1. Build & Configuration (CMake, Kconfig, SDK): несоответствие исходников в CMakeLists.txt реальным файлам, ошибки линковки, конфликты C/C++ (отсутствие extern "C" на стыках), некорректные флаги/зависимости компонентов.
+          2. Memory & Undefined Behavior: утечки памяти и ресурсов (RAII, дескрипторы, сокеты, мьютексы), выход за границы буферов, dangling pointers/references, неинициализированные переменные, ошибки выравнивания и strict aliasing.
+          3. Concurrency & Real-Time (если есть потоки, RTOS или ISR): гонки данных (data races), deadlocks, блокировки или тяжёлые вызовы внутри ISR/критических секций, некорректный выбор примитивов синхронизации или FreeRTOS API (FromISR).
+          4. Error Handling & Edge Cases: игнорирование кодов возврата, необработанные таймауты, переполнения целых чисел, небезопасные приведения типов.
+          5. Architecture & Maintainability: жёсткая связность (tight coupling), нарушение границ модулей, дублирование логики.
+
+          Формат ответа (Markdown):
+          - **Критичные баги / ошибки сборки** (если есть — с указанием файла и конкретной строки/участка).
+          - **Риски и улучшения** (только по существу, без придирок к стилю, если он не ломает читаемость).
+          - **Вердикт:** «Готово к мержу» / «Требуются правки» (1–2 предложения).
+          EOF
+          )
+
+          if [ -f ".ai-review-rules.md" ] && [ -s ".ai-review-rules.md" ]; then
+            echo "Found .ai-review-rules.md, applying project-specific rules."
+            CUSTOM_RULES=$(head -c 8000 .ai-review-rules.md)
+            SYSTEM_PROMPT=$(printf "%s\n\n---\n### Специфичные правила этого репозитория (ВЫСШИЙ ПРИОРИТЕТ)\nПри конфликте с общими правилами выше строго следуй инструкциям ниже:\n\n%s" "$BASE_PROMPT" "$CUSTOM_RULES")
+          else
+            echo "No .ai-review-rules.md found, using default rules."
+            SYSTEM_PROMPT="$BASE_PROMPT"
+          fi
+
+          DIFF_CONTENT=$(cat pr_trimmed.diff)
+
+          USER_PROMPT=$(printf "PR Title: %s\nPR Description:\n%s\n\nПроведи ревью следующего PR diff:\n\n\`\`\`diff\n%s\n\`\`\`" \
+            "$PR_TITLE" \
+            "${PR_BODY:-<без описания>}" \
+            "$DIFF_CONTENT")
+
+          jq -n \
+            --arg sys "$SYSTEM_PROMPT" \
+            --arg user "$USER_PROMPT" \
+            '{
+              systemInstruction: { parts: [{ text: $sys }] },
+              contents: [{ parts: [{ text: $user }] }],
+              generationConfig: {
+                temperature: 0.2
+              }
+            }' > payload.json
+
+          MODELS=("gemini-2.5-flash" "gemini-3-flash-preview" "gemini-flash-lite-latest" "gemini-pro-latest")
+          REVIEW_TEXT=""
+
+          for i in "${!MODELS[@]}"; do
+            MODEL="${MODELS[$i]}"
+            echo "Attempt $((i+1)) using model: $MODEL"
+
+            HTTP_CODE=$(curl -sS --connect-timeout 10 --max-time 30 -w "%{http_code}" -o response.json -X POST \
+              "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_API_KEY}" \
+              -H "Content-Type: application/json" \
+              -d @payload.json || true)
+            HTTP_CODE=${HTTP_CODE:-000}
+
+            REVIEW_TEXT=$(jq -r '.candidates[0].content.parts[0].text // empty' response.json 2>/dev/null || true)
+
+            if [ "$HTTP_CODE" -eq 200 ] && [ -n "$REVIEW_TEXT" ]; then
+              echo "Success with model: $MODEL"
+              break
+            fi
+
+            echo "HTTP $HTTP_CODE from $MODEL, switching to next model in 3s..."
+            sleep 3
+          done
+
+          if [ -z "$REVIEW_TEXT" ]; then
+            echo "API Error after all attempts:"
+            cat response.json || true
+            exit 1
+          fi
+
+          echo "$REVIEW_TEXT" > review_comment.md
+
+      - name: Post or update PR comment
+        if: hashFiles('review_comment.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          HEADER="### 🤖 C/C++ Architecture & Code Review"
+          BODY=$(printf "%s\n\n%s" "$HEADER" "$(cat review_comment.md)")
+
+          COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### 🤖 C/C++ Architecture & Code Review"))) | .id' | head -n 1)
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${COMMENT_ID}" -f body="$BODY"
+          else
+            gh pr comment "$PR_NUMBER" --body "$BODY"
+          fi
