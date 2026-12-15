@@ -1,0 +1,10 @@
+idf_component_register(
+    SRCS
+    "uart_hd.cpp"
+    INCLUDE_DIRS
+    "."
+    "../interfaces"
+    REQUIRES
+    driver
+    esp_timer
+)

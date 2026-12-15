@@ -7,5 +7,6 @@
         "IDF_CCACHE_ENABLE": "1",
         "IDF_TARGET": "esp32s3"
     },
-    "idf.port": "COM6"
+    "idf.port": "COM6",
+    "C_Cpp.errorSquiggles": "disabled"
 }
