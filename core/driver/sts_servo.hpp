@@ -35,7 +35,7 @@ namespace sts
         ServoConfig cfg_;
 
     public:
-        StsServo(StsBus &bus, ServoConfig &cfg) noexcept;
+        StsServo(StsBus &bus, const ServoConfig &cfg) noexcept;
 
         [[nodiscard]] uint8_t id() const noexcept { return cfg_.id; }
         [[nodiscard]] std::expected<void, BusError> ping() noexcept;
