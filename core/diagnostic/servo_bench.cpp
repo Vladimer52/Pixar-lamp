@@ -30,7 +30,7 @@ namespace diag
                     telemetry->temp_c);
     }
 
-    diag::ServoBench::ServoBench(sts::StsBus bus, std::span<sts::StsServo> servos, DelayMsFn delay_fn) noexcept : bus_(bus), servos_(servos), delay_ms_(delay_fn)
+    diag::ServoBench::ServoBench(sts::StsBus &bus, std::span<sts::StsServo> servos, DelayMsFn delay_fn) noexcept : bus_(bus), servos_(servos), delay_ms_(delay_fn)
     {
     }
 

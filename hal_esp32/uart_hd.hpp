@@ -11,7 +11,7 @@ namespace hal
         uart_port_t port = UART_NUM_1;
         gpio_num_t tx_pin = GPIO_NUM_17;
         gpio_num_t rx_pin = GPIO_NUM_18;
-        gpio_num_t rst_pin = GPIO_NUM_8;
+        gpio_num_t rts_pin = GPIO_NUM_8;
         int baud_rate = 1000000;
         int rx_buf_size = 256;
     };

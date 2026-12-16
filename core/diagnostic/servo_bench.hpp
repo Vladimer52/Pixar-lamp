@@ -18,7 +18,7 @@ namespace diag
         DelayMsFn delay_ms_;
 
     public:
-        ServoBench(sts::StsBus bus, std::span<sts::StsServo> servos, DelayMsFn delay_fn) noexcept;
+        ServoBench(sts::StsBus &bus, std::span<sts::StsServo> servos, DelayMsFn delay_fn) noexcept;
 
         bool assignId(uint8_t current_id, uint8_t new_id) noexcept;
         // full run ping -> one run -> syncWrite -> free rotate

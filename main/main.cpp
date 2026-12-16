@@ -17,7 +17,7 @@ namespace
     constexpr uart_port_t kUartPort = UART_NUM_1;
     constexpr gpio_num_t kTxPin = GPIO_NUM_17;
     constexpr gpio_num_t kRxPin = GPIO_NUM_18;
-    constexpr gpio_num_t kRstPin = GPIO_NUM_8;
+    constexpr gpio_num_t kRtsPin = GPIO_NUM_8;
     constexpr uint32_t kBaudRate = 1000000;
 
     //!!!!!!!!
@@ -30,7 +30,7 @@ namespace
             .port = kUartPort,
             .tx_pin = kTxPin,
             .rx_pin = kRxPin,
-            .rst_pin = kRstPin,
+            .rts_pin = kRtsPin,
             .baud_rate = kBaudRate,
         }};
         sts::StsBus bus{uart, clock, 10};
@@ -56,7 +56,7 @@ namespace
         {
             diag::ServoBench bench(sys->bus, sys->servos, &rtosDelayMs);
             // first diagnostic:
-            bench.assignId(1, 2);
+            // bench.assignId(1, 2);
             bench.runFullCheck();
         }
 
