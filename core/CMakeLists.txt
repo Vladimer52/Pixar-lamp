@@ -5,6 +5,7 @@ add_library(pixar_core STATIC
     "protocol/sts_parser.cpp"
     "driver/sts_bus.cpp"
     "driver/sts_servo.cpp"
+    "diagnostic/servo_bench.cpp"
 )
 
 target_include_directories(pixar_core PUBLIC

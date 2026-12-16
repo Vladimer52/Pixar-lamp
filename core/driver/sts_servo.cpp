@@ -32,7 +32,7 @@ namespace sts
         return cfg_.inverted ? -deg : deg;
     }
 
-    StsServo::StsServo(StsBus &bus, ServoConfig &cfg) noexcept : bus_(bus), cfg_(cfg) {}
+    StsServo::StsServo(StsBus &bus, const ServoConfig &cfg) noexcept : bus_(bus), cfg_(cfg) {}
 
     std::expected<void, BusError> StsServo::ping() noexcept
     {

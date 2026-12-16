@@ -31,7 +31,7 @@ namespace hal
             return false;
         if (uart_param_config(cfg_.port, &uart_cfg) != ESP_OK)
             return false;
-        if (uart_set_pin(cfg_.port, cfg_.tx_pin, cfg_.rx_pin, cfg_.rts_pin, UART_PIN_NO_CHANGE) != ESP_OK)
+        if (uart_set_pin(cfg_.port, cfg_.tx_pin, cfg_.rx_pin, cfg_.rst_pin, UART_PIN_NO_CHANGE) != ESP_OK)
             return false;
         if (uart_set_mode(cfg_.port, UART_MODE_RS485_HALF_DUPLEX) != ESP_OK)
             return false;
